@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBA SAR System — GAPC V4.0 (January 2025)</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f2240;--gold:#c8960c;
+  --green:#1a7a4a;--red:#c0392b;
+  --bg:#ffffff;--bg2:#f5f5f3;--bg3:#ededea;
+  --border:rgba(0,0,0,0.11);
+  --txt:#1a1a18;--txt2:#666660;
+  --info-bg:#e6f1fb;--info-txt:#185fa5;--info-bd:rgba(24,95,165,.28);
+  --ok-bg:#eaf3de;--ok-txt:#3b6d11;
+  --warn-bg:#faeeda;--warn-txt:#854f0b;
+  --bad-bg:#fcebeb;--bad-txt:#a32d2d;
+  --r:8px;--rl:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#1c1c1a;--bg2:#252523;--bg3:#2e2e2b;--border:rgba(255,255,255,.11);
+  --txt:#e8e6de;--txt2:#9c9a92;
+  --info-bg:#0c447c;--info-txt:#b5d4f4;--info-bd:rgba(181,212,244,.3);
+  --ok-bg:#27500a;--ok-txt:#c0dd97;--warn-bg:#633806;--warn-txt:#fac775;
+  --bad-bg:#791f1f;--bad-txt:#f7c1c1;--green:#5dcaa5;--red:#f09595;}
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:var(--txt);background:var(--bg2);min-height:100vh}
+.wrap{max-width:1120px;margin:0 auto;padding:18px}
+
+/* ── Header ── */
+.hdr{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--rl);padding:14px 20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.hdr-left{}
+.hdr-title{font-size:17px;font-weight:600;color:var(--navy)}
+@media(prefers-color-scheme:dark){.hdr-title{color:var(--txt)}}
+.hdr-sub{font-size:11px;color:var(--txt2);margin-top:3px}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.role-pill{font-size:11px;padding:4px 11px;border-radius:20px;background:var(--info-bg);color:var(--info-txt);border:0.5px solid var(--info-bd);cursor:pointer;user-select:none}
+.btn{padding:6px 14px;border-radius:var(--r);border:0.5px solid var(--border);background:var(--bg2);color:var(--txt);cursor:pointer;font-size:12px;font-family:inherit;transition:background .15s}
+.btn:hover{background:var(--bg3)}
+.btn-p{background:var(--info-bg);color:var(--info-txt);border-color:var(--info-bd)}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:2px;flex-wrap:wrap;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rl);padding:4px;margin-bottom:12px}
+.tab{padding:5px 11px;border-radius:var(--r);cursor:pointer;font-size:12px;color:var(--txt2);border:none;background:none;font-family:inherit;white-space:nowrap;transition:all .15s}
+.tab:hover{background:var(--bg);color:var(--txt)}
+.tab.on{background:var(--bg);color:var(--txt);font-weight:600;border:0.5px solid var(--border)}
+
+/* ── Panes ── */
+.pane{display:none}.pane.on{display:block}
+
+/* ── Cards ── */
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--rl);padding:15px 18px;margin-bottom:12px}
+.card.def{border-left:3px solid var(--red)}
+.mcard{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:11px 14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+@media(max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+/* ── Section title ── */
+.st{font-size:11px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.65px;margin-bottom:11px;padding-bottom:6px;border-bottom:0.5px solid var(--border)}
+
+/* ── Metric card ── */
+.ml{font-size:11px;color:var(--txt2);margin-bottom:3px}
+.mv{font-size:22px;font-weight:500}
+.ms{font-size:11px;color:var(--txt2);margin-top:2px}
+.mv.ok{color:var(--green)}.mv.warn{color:var(--warn-txt)}.mv.bad{color:var(--red)}
+
+/* ── Badges ── */
+.b{display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;font-weight:500}
+.bok{background:var(--ok-bg);color:var(--ok-txt)}
+.bwarn{background:var(--warn-bg);color:var(--warn-txt)}
+.bbad{background:var(--bad-bg);color:var(--bad-txt)}
+.binfo{background:var(--info-bg);color:var(--info-txt)}
+
+/* ── Form ── */
+.row{display:flex;gap:9px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.lbl{font-size:12px;color:var(--txt2);min-width:155px;flex-shrink:0}
+input[type=number],input[type=text],select,textarea{background:var(--bg);color:var(--txt);border:0.5px solid var(--border);border-radius:var(--r);padding:5px 8px;font-size:13px;font-family:inherit;width:90px}
+textarea{width:100%;height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--info-txt);outline-offset:1px}
+select{width:auto}
+.formula{font-family:'Courier New',monospace;font-size:12px;background:var(--bg2);padding:5px 10px;border-radius:var(--r);display:inline-block;margin:4px 0;border:0.5px solid var(--border)}
+.calc{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:11px 14px;margin-top:9px;font-size:13px}
+.rrow{display:flex;align-items:center;gap:12px;margin-top:7px;font-weight:500;flex-wrap:wrap}
+
+/* ── Table ── */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;padding:6px 8px;font-size:11px;color:var(--txt2);font-weight:600;border-bottom:0.5px solid var(--border);background:var(--bg2)}
+.tbl td{padding:6px 8px;border-bottom:0.5px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl-wrap{overflow-x:auto;margin-bottom:12px}
+
+/* ── PO cells ── */
+.po-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.poc{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:8px;text-align:center}
+.poc .pid{font-size:11px;color:var(--txt2);margin-bottom:2px}
+.poc .pdesc{font-size:10px;color:var(--txt2);margin-bottom:5px;line-height:1.3;min-height:24px}
+.poc.ok{border-color:var(--green)}.poc.ok .pid{color:var(--green)}
+.poc.warn{border-color:var(--warn-txt)}.poc.warn .pid{color:var(--warn-txt)}
+.poc.bad{border-color:var(--red)}.poc.bad .pid{color:var(--red)}
+
+/* ── Progress ── */
+.pbar{height:5px;background:var(--border);border-radius:3px;margin-top:4px;overflow:hidden}
+.pfill{height:100%;border-radius:3px;transition:width .4s}
+
+/* ── Trend ── */
+.up{color:var(--green);font-weight:600}.down{color:var(--red);font-weight:600}.flat{color:var(--txt2)}
+
+/* ── SAR ── */
+.sar-total{font-size:20px;font-weight:500;text-align:center;padding:14px;border:0.5px solid var(--border);border-radius:var(--rl);margin-bottom:14px;background:var(--bg2)}
+.sar-sec{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rl);padding:13px 15px;margin-bottom:9px}
+
+/* ── Info box ── */
+.info-box{background:var(--info-bg);border-radius:var(--r);padding:8px 12px;font-size:12px;color:var(--info-txt);margin-bottom:12px}
+.warn-box{background:var(--warn-bg);border-radius:var(--r);padding:8px 12px;font-size:12px;color:var(--warn-txt);margin-bottom:12px}
+
+/* ── Print ── */
+@media print{.tabs,.hdr-right{display:none!important}.pane{display:block!important;page-break-inside:avoid}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ════════ HEADER ════════ -->
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-title">NBA Accreditation System — GAPC V4.0 (January 2025)</div>
+    <div class="hdr-sub">Tier-II UG Engineering Programme &nbsp;|&nbsp; 9 Criteria &nbsp;|&nbsp; 1000 Marks &nbsp;|&nbsp; SAR Format — nbaind.org &nbsp;|&nbsp; SHIVA's Digital Ecosystem</div>
+  </div>
+  <div class="hdr-right">
+    <span style="font-size:11px;color:var(--txt2)">Role:</span>
+    <span class="role-pill" id="rolePill" onclick="cycleRole()">Program Coordinator ▾</span>
+    <button class="btn btn-p" onclick="goSAR()">Generate SAR ↗</button>
+    <button class="btn" onclick="window.print()">Print PDF</button>
+  </div>
+</div>
+
+<!-- ════════ TABS ════════ -->
+<div class="tabs">
+  <button class="tab on"  onclick="showTab('dash',this)">Dashboard</button>
+  <button class="tab" onclick="showTab('pA',this)">Part A — Institution</button>
+  <button class="tab" onclick="showTab('c1',this)">C1 OB-Curriculum (120)</button>
+  <button class="tab" onclick="showTab('c2',this)">C2 OB-Teaching (120)</button>
+  <button class="tab" onclick="showTab('c3',this)">C3 OB-Assessment (120) ★</button>
+  <button class="tab" onclick="showTab('c4',this)">C4 Students (120)</button>
+  <button class="tab" onclick="showTab('c5',this)">C5 Faculty Info (100)</button>
+  <button class="tab" onclick="showTab('c6',this)">C6 Faculty Contrib (120)</button>
+  <button class="tab" onclick="showTab('c7',this)">C7 Facilities (100)</button>
+  <button class="tab" onclick="showTab('c8',this)">C8 Improvement (80)</button>
+  <button class="tab" onclick="showTab('c9',this)">C9 Support & Gov (120)</button>
+  <button class="tab" onclick="showTab('sar',this)">SAR Report</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     DASHBOARD
+═══════════════════════════════════════ -->
+<div class="pane on" id="pane-dash">
+  <div class="g4">
+    <div class="mcard"><div class="ml">Total SAR Score</div><div class="mv ok" id="d-total">--</div><div class="ms">/ 1000 marks</div></div>
+    <div class="mcard"><div class="ml">Deficient Criteria</div><div class="mv bad" id="d-def">--</div><div class="ms">below 60% threshold</div></div>
+    <div class="mcard"><div class="ml">PO Avg Attainment</div><div class="mv warn" id="d-po">--</div><div class="ms">across 11 POs (0–3)</div></div>
+    <div class="mcard"><div class="ml">Faculty Quality Index</div><div class="mv ok" id="d-fqi">--</div><div class="ms">FQI = (10×PhD + 6×ME)/F</div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="st">Criteria Score Summary (GAPC V4.0)</div><div id="critBars"></div></div>
+    <div class="card"><div class="st">Deficiency Dashboard — Below 60%</div><div id="defList"></div></div>
+  </div>
+  <div class="card"><div class="st">Evidence & Document Mapping Status</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0" id="evGrid"></div></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PART A — INSTITUTIONAL INFORMATION
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-pA">
+  <div class="card">
+    <div class="st">Part A — Institutional Information (AICTE-Validated Data)</div>
+    <div class="info-box">⚠ GAPC V4.0 mandate: All Part A data must exactly match AICTE approval letters and University records before submission.</div>
+    <div class="g2">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Institute Details</div>
+        <div class="row"><span class="lbl">Name of Institution</span><input type="text" id="pA-inst" value="XYZ Engineering College" style="width:220px"></div>
+        <div class="row"><span class="lbl">Type of Institution</span><select id="pA-type"><option>Autonomous</option><option>Non-Autonomous (Affiliated)</option><option>Deemed University</option><option>Institute of National Importance</option></select></div>
+        <div class="row"><span class="lbl">Year of Establishment</span><input type="number" id="pA-estb" value="2003" style="width:90px"></div>
+        <div class="row"><span class="lbl">Ownership</span><select id="pA-own"><option>Self-financing Trust</option><option>State Government</option><option>Central Government</option><option>Grant-in-Aid</option></select></div>
+        <div class="row"><span class="lbl">Affiliating University</span><input type="text" id="pA-univ" value="VTU, Belagavi" style="width:200px"></div>
+        <div class="row"><span class="lbl">NAAC Grade</span><select id="pA-naac"><option>A++</option><option>A+</option><option>A</option><option selected>B++</option><option>B+</option><option>B</option></select></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Program Details</div>
+        <div class="row"><span class="lbl">Program Name</span><input type="text" id="pA-prog" value="B.E. Computer Science & Engineering" style="width:230px"></div>
+        <div class="row"><span class="lbl">NBA Accreditation Status</span><select id="pA-nba"><option>Applying first time</option><option>Granted 2/3 years</option><option>Granted 5/6 years</option><option>Not accredited</option></select></div>
+        <div class="row"><span class="lbl">Sanctioned Intake (N)</span><input type="number" id="pA-intake" value="60" oninput="calcAll()"></div>
+        <div class="row"><span class="lbl">NBA Coordinator Name</span><input type="text" id="pA-coord" value="Dr. Shivkumar Math" style="width:200px"></div>
+        <div class="row"><span class="lbl">Coordinator Email</span><input type="text" id="pA-email" value="shivuphy@gmail.com" style="width:200px"></div>
+        <div class="row"><span class="lbl">Vision Statement</span></div>
+        <textarea id="pA-vision">To be a centre of excellence in engineering education by nurturing technically competent graduates aligned with global standards.</textarea>
+        <div class="row" style="margin-top:8px"><span class="lbl">Mission Statement(s)</span></div>
+        <textarea id="pA-mission">M1: Provide strong fundamentals in science and engineering. M2: Foster innovative problem-solving skills. M3: Inculcate professional ethics and societal responsibility.</textarea>
+      </div>
+    </div>
+    <div class="st" style="margin-top:8px">Admission Data (Table 4A format — CAY through CAYm6)</div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <tr><th>Item</th><th>CAY (2024-25)</th><th>CAYm1 (2023-24)</th><th>CAYm2 (2022-23)</th><th>CAYm3 (2021-22)</th><th>CAYm4 / LYG (2020-21)</th><th>CAYm5/LYGm1</th></tr>
+        <tr><td>N — Sanctioned Intake</td><td><input type="number" id="pA-n-cay" class="input-sm" value="60" oninput="calcAll()"></td><td><input type="number" id="pA-n-m1" value="60" oninput="calcAll()"></td><td><input type="number" id="pA-n-m2" value="60" oninput="calcAll()"></td><td><input type="number" id="pA-n-m3" value="60" oninput="calcAll()"></td><td><input type="number" id="pA-n-m4" value="60" oninput="calcAll()"></td><td><input type="number" id="pA-n-m5" value="60" oninput="calcAll()"></td></tr>
+        <tr><td>N1 — 1st yr admitted (net migration)</td><td><input type="number" id="pA-n1-cay" value="60" oninput="calcAll()"></td><td><input type="number" id="pA-n1-m1" value="58" oninput="calcAll()"></td><td><input type="number" id="pA-n1-m2" value="59" oninput="calcAll()"></td><td><input type="number" id="pA-n1-m3" value="60" oninput="calcAll()"></td><td><input type="number" id="pA-n1-m4" value="60" oninput="calcAll()"></td><td><input type="number" id="pA-n1-m5" value="57" oninput="calcAll()"></td></tr>
+        <tr><td>N2 — Lateral entry (2nd yr)</td><td><input type="number" id="pA-n2-cay" value="6" oninput="calcAll()"></td><td><input type="number" id="pA-n2-m1" value="5" oninput="calcAll()"></td><td><input type="number" id="pA-n2-m2" value="7" oninput="calcAll()"></td><td><input type="number" id="pA-n2-m3" value="6" oninput="calcAll()"></td><td><input type="number" id="pA-n2-m4" value="8" oninput="calcAll()"></td><td><input type="number" id="pA-n2-m5" value="5" oninput="calcAll()"></td></tr>
+        <tr><td>N4 — Supernumerary</td><td><input type="number" id="pA-n4-cay" value="0" oninput="calcAll()"></td><td><input type="number" id="pA-n4-m1" value="1" oninput="calcAll()"></td><td><input type="number" id="pA-n4-m2" value="0" oninput="calcAll()"></td><td><input type="number" id="pA-n4-m3" value="0" oninput="calcAll()"></td><td><input type="number" id="pA-n4-m4" value="0" oninput="calcAll()"></td><td><input type="number" id="pA-n4-m5" value="0" oninput="calcAll()"></td></tr>
+        <tr><td style="font-weight:600">Total (N1+N2+N4)</td><td id="pA-tot-cay" style="font-weight:600">--</td><td id="pA-tot-m1">--</td><td id="pA-tot-m2">--</td><td id="pA-tot-m3">--</td><td id="pA-tot-m4">--</td><td id="pA-tot-m5">--</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C1 — OUTCOME-BASED CURRICULUM (120)
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c1">
+  <div class="card">
+    <div class="st">C1 — Outcome-Based Curriculum (120 marks) | GAPC V4.0</div>
+    <div class="info-box">C1 now encompasses Vision/Mission/PEOs (40) + Curriculum Structure (30) + PO-PSO Mapping (15) + Course Articulation Matrix (25) + Program Articulation Matrix (10)</div>
+
+    <!-- 1.1 Vision Mission PEOs -->
+    <div style="font-size:13px;font-weight:600;margin-bottom:9px">1.1 Vision, Mission & PEOs (40 marks)</div>
+    <div class="g2">
+      <div>
+        <div class="row"><span class="lbl">1.1.1 Vision & Mission documented (5)</span><select id="c1-vm" oninput="calcC1()"><option value="5">Clearly stated — both</option><option value="3">Partial</option><option value="1">Missing</option></select></div>
+        <div class="row"><span class="lbl">1.1.2 PEOs defined (3–5) (5)</span><input type="number" id="c1-peos" value="4" min="3" max="5" oninput="calcC1()"></div>
+        <div class="row"><span class="lbl">1.1.3 Process of defining — stakeholder meetings (15)</span><input type="number" id="c1-meet" value="4" min="0" oninput="calcC1()"></div>
+        <div class="row"><span class="lbl">Industry consultations</span><input type="number" id="c1-ind" value="3" min="0" oninput="calcC1()"></div>
+        <div class="row"><span class="lbl">Alumni surveys</span><input type="number" id="c1-alum" value="2" min="0" oninput="calcC1()"></div>
+        <div class="row"><span class="lbl">BoS/BoG involvement</span><select id="c1-bos" oninput="calcC1()"><option value="3">Documented — minutes available</option><option value="2">Partial</option><option value="0">No</option></select></div>
+        <div class="row"><span class="lbl">1.1.4 Dissemination — website/posters (5)</span><select id="c1-diss" oninput="calcC1()"><option value="5">All channels</option><option value="3">Website only</option><option value="1">Partial</option></select></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">1.1.5 Mission–PEO Mapping Matrix (10)</div>
+        <div class="row"><span class="lbl">PEOs mapped to Mission (M1–Mn)</span><input type="number" id="c1-peo-map" value="4" min="0" oninput="calcC1()"></div>
+        <div class="row"><span class="lbl">Mapping documented (table 1.1.5.1)</span><select id="c1-maptable" oninput="calcC1()"><option value="3">Complete with correlation levels</option><option value="2">Partial</option><option value="0">Not done</option></select></div>
+        <div class="row"><span class="lbl">PEOs mapped to POs (Annexure II)</span><input type="number" id="c1-peo-po" value="4" min="0" oninput="calcC1()"></div>
+        <div class="row"><span class="lbl">Published on AICTE-approved website</span><select id="c1-web" oninput="calcC1()"><option value="2">Yes — URL available</option><option value="1">Partial</option><option value="0">No</option></select></div>
+      </div>
+    </div>
+
+    <!-- 1.2 Curriculum Structure -->
+    <div style="font-size:13px;font-weight:600;margin:10px 0 8px">1.2 Curriculum Structure & Features (30 marks)</div>
+    <div class="g3">
+      <div class="row"><span class="lbl">1.2.1 Curriculum table (CI/LI/TW/SL credits) (5)</span><select id="c1-cstruct" oninput="calcC1()"><option value="5">Complete NCF format</option><option value="3">LTP format (partial)</option><option value="1">Incomplete</option></select></div>
+      <div class="row"><span class="lbl">1.2.2 Curriculum components % coverage (5)</span><select id="c1-comp" oninput="calcC1()"><option value="5">All components documented</option><option value="3">Most documented</option><option value="1">Incomplete</option></select></div>
+      <div class="row"><span class="lbl">1.2.3 PO compliance gap analysis (10)</span><select id="c1-gap" oninput="calcC1()"><option value="10">Full gap analysis done</option><option value="7">Partial</option><option value="3">Minimal</option><option value="0">Not done</option></select></div>
+    </div>
+    <div class="g2">
+      <div class="row"><span class="lbl">1.2.4 Content beyond syllabus events (CAYm1–m3) (10)</span><input type="number" id="c1-extra" value="6" min="0" oninput="calcC1()"></div>
+      <div class="row"><span class="lbl">Events mapped to PO/PSO gaps</span><select id="c1-evmap" oninput="calcC1()"><option value="3">All events mapped</option><option value="2">Most mapped</option><option value="0">Not mapped</option></select></div>
+    </div>
+
+    <!-- 1.3 PO PSO -->
+    <div style="font-size:13px;font-weight:600;margin:10px 0 8px">1.3 PO, PSO & Mapping with Courses (15 marks)</div>
+    <div class="g2">
+      <div>
+        <div class="row"><span class="lbl">1.3.1 PSOs defined (up to 3)</span><input type="number" id="c1-psos" value="2" min="1" max="3" oninput="calcC1()"></div>
+        <div class="row"><span class="lbl">All 11 POs adopted from Annexure II</span><select id="c1-pos" oninput="calcC1()"><option value="5">Yes — all 11 POs</option><option value="2">Partial</option></select></div>
+      </div>
+      <div>
+        <div class="row"><span class="lbl">1.3.2 Course–PO/PSO mapping table (10)</span><select id="c1-coursemap" oninput="calcC1()"><option value="10">Complete for all courses</option><option value="7">≥75% courses</option><option value="4">50–74%</option><option value="1">Below 50%</option></select></div>
+      </div>
+    </div>
+
+    <!-- 1.4 Course Outcomes -->
+    <div style="font-size:13px;font-weight:600;margin:10px 0 8px">1.4 Course Outcomes & Articulation Matrix (25 marks)</div>
+    <div class="g2">
+      <div>
+        <div class="row"><span class="lbl">1.4.1 COs per course (avg, max 6) (10)</span><input type="number" id="c1-cos" value="5" min="2" max="6" oninput="calcC1()"></div>
+        <div class="row"><span class="lbl">COs aligned with Bloom's levels</span><select id="c1-bloom" oninput="calcC1()"><option value="3">All COs — Bloom's levels specified</option><option value="2">Most</option><option value="0">Not done</option></select></div>
+      </div>
+      <div>
+        <div class="row"><span class="lbl">1.4.2 CO-PO articulation matrix complete (15) (PO1–PO11 + PSOs)</span><select id="c1-artmat" oninput="calcC1()"><option value="15">All semesters — correlation 1/2/3</option><option value="10">Most semesters</option><option value="5">Some semesters</option><option value="0">Not done</option></select></div>
+      </div>
+    </div>
+
+    <!-- 1.5 Program Articulation Matrix -->
+    <div style="font-size:13px;font-weight:600;margin:10px 0 8px">1.5 Program Articulation Matrix (10 marks)</div>
+    <div class="row"><span class="lbl">1.5.1 All courses vs PO1–PO11 matrix</span><select id="c1-pamtx" oninput="calcC1()"><option value="10">Complete — all courses mapped</option><option value="6">Partial</option><option value="2">Incomplete</option></select></div>
+
+    <div class="calc">
+      <div class="rrow">
+        <span>C1 Score:</span>
+        <span id="c1-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 120</span>
+        <span id="c1-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C2 — OUTCOME-BASED TEACHING LEARNING (120)
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c2">
+  <div class="card">
+    <div class="st">C2 — Outcome-Based Teaching Learning (120 marks) | GAPC V4.0</div>
+    <div class="g2">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">2.1 Teaching Quality Processes (20)</div>
+        <div class="row"><span class="lbl">Academic calendar adherence</span><select id="c2-aca" oninput="calcC2()"><option value="3">100% — documented</option><option value="2">≥90%</option><option value="1">Partial</option></select></div>
+        <div class="row"><span class="lbl">Pedagogical initiatives documented</span><select id="c2-ped" oninput="calcC2()"><option value="3">All methods recorded</option><option value="2">Most</option><option value="1">Some</option></select></div>
+        <div class="row"><span class="lbl">Slow learner support sessions</span><input type="number" id="c2-slow" value="12" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Fast learner enrichment activities</span><input type="number" id="c2-fast" value="5" min="0" oninput="calcC2()"></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">2.2 Capstone / Major Project Quality (25)</div>
+        <div class="row"><span class="lbl">Capstone projects (CAYm1)</span><input type="number" id="c2-cap" value="15" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Projects addressing sustainability/ethics</span><input type="number" id="c2-sust" value="8" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Working prototype demonstrated</span><select id="c2-proto" oninput="calcC2()"><option value="3">All groups</option><option value="2">≥75%</option><option value="1">Partial</option></select></div>
+        <div class="row"><span class="lbl">Projects with PO/PSO mapping</span><select id="c2-projmap" oninput="calcC2()"><option value="3">All projects mapped</option><option value="2">Most</option><option value="1">Some</option></select></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">2.3 Internship / Industrial Training (10)</div>
+        <div class="row"><span class="lbl">Students doing internship (%)</span><input type="number" id="c2-intern" value="85" min="0" max="100" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Duration (weeks avg)</span><input type="number" id="c2-intdur" value="8" min="0" oninput="calcC2()"></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">2.4 Seminars & Mini/Micro Projects (10)</div>
+        <div class="row"><span class="lbl">Seminars per semester (avg)</span><input type="number" id="c2-sem" value="4" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Mini projects per year</span><input type="number" id="c2-mini" value="10" min="0" oninput="calcC2()"></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">2.5 Case Studies & Real-Life Examples (10)</div>
+        <div class="row"><span class="lbl">Case studies documented</span><input type="number" id="c2-case" value="8" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Mapped to WK profiles (Annexure I)</span><select id="c2-wk" oninput="calcC2()"><option value="3">Yes</option><option value="1">Partial</option><option value="0">No</option></select></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">2.6 SWAYAM / NPTEL / MOOC (10) — NEW in GAPC V4.0</div>
+        <div class="row"><span class="lbl">Students registered on SWAYAM/NPTEL</span><input type="number" id="c2-mooc" value="35" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Students with MOOC certificates</span><input type="number" id="c2-mooccert" value="22" min="0" oninput="calcC2()"></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">2.7 Complex Engineering Problems + SDG Goals (20) — NEW</div>
+        <div class="row"><span class="lbl">PBL/PjBL courses addressing SDGs</span><input type="number" id="c2-sdg" value="3" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Hackathons / Design challenges</span><input type="number" id="c2-hack" value="2" min="0" oninput="calcC2()"></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">2.8 Industry–Institute Partnerships (15)</div>
+        <div class="row"><span class="lbl">Active MoUs</span><input type="number" id="c2-mou" value="5" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Industry-supported labs</span><input type="number" id="c2-ilab" value="2" min="0" oninput="calcC2()"></div>
+        <div class="row"><span class="lbl">Industry-delivered short programs</span><input type="number" id="c2-stp" value="3" min="0" oninput="calcC2()"></div>
+      </div>
+    </div>
+    <div class="calc">
+      <div class="rrow">
+        <span>C2 Score:</span><span id="c2-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 120</span>
+        <span id="c2-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C3 — OUTCOME-BASED ASSESSMENT (120) ★
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c3">
+  <div class="card">
+    <div class="st">C3 — Outcome-Based Assessment (120 marks) ★ | GAPC V4.0 — PO1–PO11</div>
+    <div class="warn-box">GAPC V4.0: 11 POs (PO12 "Lifelong Learning" merged into PO11). PSOs reduced to max 3. Attainment = 80% Direct + 20% Indirect. SDG evidence portfolio required.</div>
+
+    <div class="g2">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">3.1–3.5 Evaluation Processes</div>
+        <div class="row"><span class="lbl">3.1 Continuous Assessment quality (10)</span><select id="c3-cie" oninput="calcC3()"><option value="10">COs mapped — rubrics available</option><option value="7">Most COs mapped</option><option value="4">Partial</option></select></div>
+        <div class="row"><span class="lbl">3.2 SEE Question Paper quality (10)</span><select id="c3-see" oninput="calcC3()"><option value="10">Bloom's levels — CO alignment documented</option><option value="7">Partial alignment</option><option value="4">Not documented</option></select></div>
+        <div class="row"><span class="lbl">3.3 Lab / Workshop evaluation rubrics (10)</span><select id="c3-lab" oninput="calcC3()"><option value="10">All labs — rubrics in course files</option><option value="7">Most labs</option><option value="4">Some labs</option></select></div>
+        <div class="row"><span class="lbl">3.4 Internship assessment rubrics (10)</span><select id="c3-int" oninput="calcC3()"><option value="10">Full rubric — PO/PSO linked</option><option value="7">Partial</option><option value="3">Not done</option></select></div>
+        <div class="row"><span class="lbl">3.5 Project evaluation rubrics (20)</span><select id="c3-proj" oninput="calcC3()"><option value="20">Detailed rubrics — all stages</option><option value="14">Partial</option><option value="7">Minimal</option></select></div>
+        <div class="row"><span class="lbl">3.6 SDG evidence portfolio (10)</span><select id="c3-sdg" oninput="calcC3()"><option value="10">Portfolio available for visit</option><option value="6">Partial evidence</option><option value="2">Not prepared</option></select></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">3.7 CO Attainment (25)</div>
+        <div class="row"><span class="lbl">3.7.1 Assessment tools described (5)</span><select id="c3-tools" oninput="calcC3()"><option value="5">All tools documented</option><option value="3">Most documented</option><option value="1">Minimal</option></select></div>
+        <div class="row"><span class="lbl">3.7.2 CO attainment recorded — all courses (20)</span><select id="c3-corec" oninput="calcC3()"><option value="20">100% courses — 3-yr data</option><option value="14">≥75% courses</option><option value="8">50–74%</option><option value="3">Below 50%</option></select></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">3.8 PO & PSO Attainment (25) — Core Calculation</div>
+        <div class="row"><span class="lbl">Direct attainment weight (%)</span><input type="number" id="c3-dw" value="80" min="60" max="100" oninput="calcC3()"></div>
+        <div class="row"><span class="lbl">Indirect attainment weight (%)</span><input type="number" id="c3-iw" value="20" min="0" max="40" oninput="calcC3()"></div>
+        <div class="row"><span class="lbl">Target attainment level (0–3)</span><input type="number" id="c3-target" value="2" min="0" max="3" step="0.1" oninput="calcC3()"></div>
+        <div class="row"><span class="lbl">Table 3.8.3 Overall attainment computed</span><select id="c3-table" oninput="calcC3()"><option value="3">Yes — all three tables complete</option><option value="2">Partial</option><option value="0">Not done</option></select></div>
+      </div>
+    </div>
+
+    <!-- 11 PO Attainment Grid -->
+    <div style="font-size:13px;font-weight:600;margin:12px 0 8px">PO Attainment — All 11 POs (GAPC V4.0 Annexure II)</div>
+    <div class="po-grid" id="poGrid"></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px" id="psoGrid"></div>
+
+    <div class="calc">
+      <div id="poViz"></div>
+      <div id="c3-summary" style="font-size:12px;color:var(--txt2);margin-top:7px"></div>
+      <div class="rrow" style="margin-top:9px">
+        <span>C3 Score:</span><span id="c3-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 120</span>
+        <span id="c3-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C4 — STUDENTS' PERFORMANCE (120)
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c4">
+  <div class="card">
+    <div class="st">C4 — Students' Performance (120 marks) | GAPC V4.0 — CAY / CAYm1 / CAYm2 terminology</div>
+    <div class="formula" style="margin-bottom:14px">API = (Mean CGPA of successful students × No. passed) / Total appeared &nbsp;|&nbsp; SI = (Passed / Appeared) × 100</div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <tr><th>Item</th><th>CAYm1 (2023-24) — Assessment Yr</th><th>CAYm2 (2022-23) — AYm1</th><th>CAYm3 (2021-22) — AYm2</th></tr>
+        <tr><td>Students appeared (UG 2nd–4th yr)</td>
+          <td><input type="number" id="c4-app1" value="175" min="1" oninput="calcC4()"></td>
+          <td><input type="number" id="c4-app2" value="170" min="1" oninput="calcC4()"></td>
+          <td><input type="number" id="c4-app3" value="165" min="1" oninput="calcC4()"></td></tr>
+        <tr><td>Students passed</td>
+          <td><input type="number" id="c4-pass1" value="158" min="0" oninput="calcC4()"></td>
+          <td><input type="number" id="c4-pass2" value="150" min="0" oninput="calcC4()"></td>
+          <td><input type="number" id="c4-pass3" value="143" min="0" oninput="calcC4()"></td></tr>
+        <tr><td>Mean CGPA (successful students)</td>
+          <td><input type="number" id="c4-cgpa1" value="7.6" step="0.1" min="0" oninput="calcC4()"></td>
+          <td><input type="number" id="c4-cgpa2" value="7.3" step="0.1" min="0" oninput="calcC4()"></td>
+          <td><input type="number" id="c4-cgpa3" value="7.1" step="0.1" min="0" oninput="calcC4()"></td></tr>
+        <tr><td style="font-weight:600">API Value</td>
+          <td id="c4-api1" style="font-weight:600;color:var(--green)">--</td>
+          <td id="c4-api2" style="font-weight:600">--</td>
+          <td id="c4-api3" style="font-weight:600">--</td></tr>
+        <tr><td style="font-weight:600">SI (%)</td>
+          <td id="c4-si1" style="font-weight:600">--</td>
+          <td id="c4-si2">--</td>
+          <td id="c4-si3">--</td></tr>
+        <tr><td>Sub-score</td>
+          <td id="c4-ss1">--</td><td id="c4-ss2">--</td><td id="c4-ss3">--</td></tr>
+      </table>
+    </div>
+
+    <div style="font-size:13px;font-weight:600;margin:12px 0 8px">Additional C4 Indicators</div>
+    <div class="g3">
+      <div class="row"><span class="lbl">Students with backlogs (CAYm1 %)</span><input type="number" id="c4-back" value="8" min="0" max="100" oninput="calcC4()"></div>
+      <div class="row"><span class="lbl">Lateral entry utilisation (%)</span><input type="number" id="c4-lat" value="80" min="0" max="100" oninput="calcC4()"></div>
+      <div class="row"><span class="lbl">Sanctioned intake fill rate CAYm1 (%)</span><input type="number" id="c4-fill" value="95" min="0" max="100" oninput="calcC4()"></div>
+    </div>
+    <div class="g3" id="siCards"></div>
+
+    <div class="calc">
+      <div class="rrow">
+        <span>C4 Score:</span><span id="c4-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 120</span>
+        <span id="c4-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C5 — FACULTY INFORMATION (100)
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c5">
+  <div class="card">
+    <div class="st">C5 — Faculty Information (100 marks) | GAPC V4.0</div>
+    <div class="g2">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Student-Faculty Ratio (SFR)</div>
+        <div class="formula">SFR = S / F &nbsp;| S = 2nd yr + 3rd yr + 4th yr students (ST)</div>
+        <div style="font-size:11px;color:var(--txt2);margin:5px 0 10px">ST = Sanctioned Intake (SA) + Lateral entry (L, max 10% of SA)</div>
+        <div class="row"><span class="lbl">2nd year students (ST)</span><input type="number" id="c5-s2" value="62" min="0" oninput="calcC5()"></div>
+        <div class="row"><span class="lbl">3rd year students (ST)</span><input type="number" id="c5-s3" value="58" min="0" oninput="calcC5()"></div>
+        <div class="row"><span class="lbl">4th year students (ST)</span><input type="number" id="c5-s4" value="55" min="0" oninput="calcC5()"></div>
+        <div class="row"><span class="lbl">Regular + eligible contractual faculty (F)</span><input type="number" id="c5-f" value="12" min="1" oninput="calcC5()"></div>
+        <div class="calc">
+          S = <strong id="c5-stot">--</strong> &nbsp;|&nbsp; F = <strong id="c5-ftot">--</strong><br>
+          SFR = <strong id="c5-sfr">--</strong> &nbsp;<span id="c5-sfr-b" class="b">--</span>
+        </div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Faculty Cadre Ratio</div>
+        <div class="row"><span class="lbl">Professors</span><input type="number" id="c5-prof" value="1" min="0" oninput="calcC5()"></div>
+        <div class="row"><span class="lbl">Associate Professors</span><input type="number" id="c5-assoc" value="3" min="0" oninput="calcC5()"></div>
+        <div class="row"><span class="lbl">Assistant Professors</span><input type="number" id="c5-asst" value="8" min="0" oninput="calcC5()"></div>
+        <div class="calc" id="cadreInfo"></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Faculty Quality Index (FQI)</div>
+        <div class="formula">FQI = (10 × No.PhDs + 6 × No.M.Techs/ME) / Total Faculty</div>
+        <div style="margin-top:10px">
+          <div class="row"><span class="lbl">Faculty with PhD</span><input type="number" id="c5-phd" value="4" min="0" oninput="calcC5()"></div>
+          <div class="row"><span class="lbl">Faculty with M.Tech / ME</span><input type="number" id="c5-me" value="6" min="0" oninput="calcC5()"></div>
+          <div class="row"><span class="lbl">Total faculty (F)</span><input type="number" id="c5-ftotal" value="12" min="1" oninput="calcC5()"></div>
+        </div>
+        <div class="calc">
+          FQI = (10×<span id="c5-phd-v">4</span> + 6×<span id="c5-me-v">6</span>) / <span id="c5-ft-v">12</span> = <strong id="c5-fqi">--</strong> &nbsp;<span id="c5-fqi-b" class="b">--</span>
+        </div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">AICTE Qualification Compliance (GAPC V4.0)</div>
+        <div class="row"><span class="lbl">Faculty meeting AICTE norms (%)</span><input type="number" id="c5-aicte" value="100" min="0" max="100" oninput="calcC5()"></div>
+        <div class="row"><span class="lbl">Faculty with APAAR / ERP data updated</span><select id="c5-apaar" oninput="calcC5()"><option value="3">100% updated</option><option value="2">≥75%</option><option value="1">Partial</option></select></div>
+        <div class="row"><span class="lbl">Faculty with PhD pursuing (enroled)</span><input type="number" id="c5-phdpur" value="2" min="0" oninput="calcC5()"></div>
+        <div class="row"><span class="lbl">Avg teaching experience (years)</span><input type="number" id="c5-exp" value="9" min="0" oninput="calcC5()"></div>
+        <div class="row"><span class="lbl">Avg industry experience (years)</span><input type="number" id="c5-indexp" value="2" min="0" oninput="calcC5()"></div>
+      </div>
+    </div>
+    <div class="calc">
+      <div class="rrow">
+        <span>C5 Score:</span><span id="c5-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 100</span>
+        <span id="c5-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C6 — FACULTY CONTRIBUTIONS (120)
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c6">
+  <div class="card">
+    <div class="st">C6 — Faculty Contributions (120 marks) | GAPC V4.0 — NEW separate criterion</div>
+    <div class="info-box">In GAPC V4.0, Faculty Contributions is now a separate 120-mark criterion (previously combined with Faculty Info). Covers research, funded projects, consultancy, professional development and awards.</div>
+    <div class="g2">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Research & Publications (40)</div>
+        <div class="row"><span class="lbl">Scopus/WoS journal papers (3 yrs)</span><input type="number" id="c6-jsc" value="8" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Other referred journal papers</span><input type="number" id="c6-joth" value="6" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Conference papers (international)</span><input type="number" id="c6-conf" value="10" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Books / book chapters authored</span><input type="number" id="c6-book" value="3" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Patents filed / granted</span><input type="number" id="c6-pat" value="2" min="0" oninput="calcC6()"></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Sponsored Research & Consultancy (35)</div>
+        <div class="row"><span class="lbl">Funded research projects (3 yrs)</span><input type="number" id="c6-fund" value="3" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Total grant amount (₹ lakhs)</span><input type="number" id="c6-grant" value="25" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Consultancy projects</span><input type="number" id="c6-cons" value="4" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Revenue from consultancy (₹ lakhs)</span><input type="number" id="c6-crev" value="8" min="0" oninput="calcC6()"></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Faculty Development & Awards (25)</div>
+        <div class="row"><span class="lbl">FDPs / workshops attended (3 yrs)</span><input type="number" id="c6-fdp" value="18" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">STTPs / courses completed</span><input type="number" id="c6-sttp" value="8" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Faculty with NPTEL certifications</span><input type="number" id="c6-nptel" value="5" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Awards / recognitions received</span><input type="number" id="c6-award" value="3" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Expert lectures delivered</span><input type="number" id="c6-expert" value="7" min="0" oninput="calcC6()"></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Faculty Innovation & Outreach (20)</div>
+        <div class="row"><span class="lbl">Innovations / products developed</span><input type="number" id="c6-innov" value="2" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Faculty as PhD guides (active)</span><input type="number" id="c6-guide" value="2" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Resource persons at other institutes</span><input type="number" id="c6-rp" value="5" min="0" oninput="calcC6()"></div>
+        <div class="row"><span class="lbl">Editorial / reviewer board memberships</span><input type="number" id="c6-edit" value="4" min="0" oninput="calcC6()"></div>
+      </div>
+    </div>
+    <div class="calc">
+      <div class="rrow">
+        <span>C6 Score:</span><span id="c6-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 120</span>
+        <span id="c6-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C7 — FACILITIES & TECHNICAL SUPPORT (100)
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c7">
+  <div class="card">
+    <div class="st">C7 — Facilities & Technical Support (100 marks) | GAPC V4.0</div>
+    <div class="g2">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Laboratory Infrastructure</div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <tr><th>Lab Name</th><th>Capacity</th><th>Util %</th><th>Equipment</th><th>Safety Cert</th></tr>
+            <tr><td>Programming Lab</td><td><input type="number" id="c7-l1c" value="60" style="width:55px" oninput="calcC7()"></td><td><input type="number" id="c7-l1u" value="80" max="100" style="width:55px" oninput="calcC7()"></td><td><select id="c7-l1e" oninput="calcC7()"><option value="3">Full</option><option value="2">Mostly</option><option value="1">Partial</option></select></td><td><select id="c7-l1s" oninput="calcC7()"><option value="1">Valid</option><option value="0">Expired</option></select></td></tr>
+            <tr><td>Electronics Lab</td><td><input type="number" id="c7-l2c" value="40" style="width:55px" oninput="calcC7()"></td><td><input type="number" id="c7-l2u" value="70" max="100" style="width:55px" oninput="calcC7()"></td><td><select id="c7-l2e" oninput="calcC7()"><option value="3">Full</option><option value="2" selected>Mostly</option><option value="1">Partial</option></select></td><td><select id="c7-l2s" oninput="calcC7()"><option value="1">Valid</option><option value="0">Expired</option></select></td></tr>
+            <tr><td>Project / R&amp;D Lab</td><td><input type="number" id="c7-l3c" value="30" style="width:55px" oninput="calcC7()"></td><td><input type="number" id="c7-l3u" value="60" max="100" style="width:55px" oninput="calcC7()"></td><td><select id="c7-l3e" oninput="calcC7()"><option value="3">Full</option><option value="2">Mostly</option><option value="1" selected>Partial</option></select></td><td><select id="c7-l3s" oninput="calcC7()"><option value="1">Valid</option><option value="0" selected>Expired</option></select></td></tr>
+          </table>
+        </div>
+        <div style="font-size:13px;font-weight:600;margin:10px 0 9px">Computing & Library</div>
+        <div class="row"><span class="lbl">Computing terminals</span><input type="number" id="c7-comp" value="120" min="0" oninput="calcC7()"></div>
+        <div class="row"><span class="lbl">Student-to-computer ratio</span><input type="number" id="c7-scr" value="2" min="1" step="0.5" oninput="calcC7()"></div>
+        <div class="row"><span class="lbl">Internet bandwidth (Mbps)</span><input type="number" id="c7-net" value="100" min="0" oninput="calcC7()"></div>
+        <div class="row"><span class="lbl">Smart classrooms</span><input type="number" id="c7-smart" value="4" min="0" oninput="calcC7()"></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Library Resources</div>
+        <div class="row"><span class="lbl">Library volumes (thousands)</span><input type="number" id="c7-lib" value="12" min="0" oninput="calcC7()"></div>
+        <div class="row"><span class="lbl">e-journal subscriptions</span><input type="number" id="c7-ejr" value="5" min="0" oninput="calcC7()"></div>
+        <div class="row"><span class="lbl">NPTEL / e-learning access</span><select id="c7-elearn" oninput="calcC7()"><option value="3">Full access — documented</option><option value="2">Partial</option><option value="1">No</option></select></div>
+        <div class="row"><span class="lbl">Digital library / INFLIBNET</span><select id="c7-infl" oninput="calcC7()"><option value="3">Active subscription</option><option value="1">No</option></select></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">First-Year Facilities (FYSFR — Table 9.1.1)</div>
+        <div class="row"><span class="lbl">FY students (S4 total)</span><input type="number" id="c7-fys" value="65" min="1" oninput="calcC7()"></div>
+        <div class="row"><span class="lbl">Physics faculty (FY)</span><input type="number" id="c7-phy" value="2" min="0" oninput="calcC7()"></div>
+        <div class="row"><span class="lbl">Chemistry faculty (FY)</span><input type="number" id="c7-chem" value="2" min="0" oninput="calcC7()"></div>
+        <div class="row"><span class="lbl">Mathematics faculty (FY)</span><input type="number" id="c7-math" value="3" min="0" oninput="calcC7()"></div>
+        <div class="calc" id="fysfr-info" style="font-size:12px;margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="calc">
+      <div class="rrow">
+        <span>C7 Score:</span><span id="c7-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 100</span>
+        <span id="c7-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C8 — CONTINUOUS IMPROVEMENT (80)
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c8">
+  <div class="card">
+    <div class="st">C8 — Continuous Improvement (80 marks) | GAPC V4.0 — 3-Year PO Trend Engine</div>
+    <div class="info-box">C8 requires documented evidence that PO/PSO attainment data was analysed and led to specific curriculum / delivery actions. "Analysed and acted upon" — not just reported.</div>
+
+    <div style="font-size:13px;font-weight:600;margin-bottom:9px">PO Attainment Trend — CAYm1 vs CAYm2 vs CAYm3 (Table 3.8.3 across years)</div>
+    <div class="tbl-wrap">
+      <table class="tbl" id="c8-tbl">
+        <thead>
+          <tr><th>PO</th><th>CAYm1 (2023-24)</th><th>CAYm2 (2022-23)</th><th>CAYm3 (2021-22)</th><th>Trend ↕</th><th>Action Taken / Planned</th></tr>
+        </thead>
+        <tbody id="c8-tbody"></tbody>
+      </table>
+    </div>
+
+    <div style="font-size:13px;font-weight:600;margin:12px 0 8px">Improvement Documentation</div>
+    <div class="g2">
+      <div>
+        <div class="row"><span class="lbl">POs with documented corrective actions</span><input type="number" id="c8-act" value="7" min="0" max="11" oninput="calcC8()"></div>
+        <div class="row"><span class="lbl">Curriculum revisions based on attainment</span><input type="number" id="c8-rev" value="2" min="0" oninput="calcC8()"></div>
+        <div class="row"><span class="lbl">New courses added to address PO gaps</span><input type="number" id="c8-new" value="1" min="0" oninput="calcC8()"></div>
+      </div>
+      <div>
+        <div class="row"><span class="lbl">Improvement in student avg CGPA trend</span><select id="c8-cgpa" oninput="calcC8()"><option value="3">Improving 3-yr trend</option><option value="2">Stable</option><option value="1">Declining</option></select></div>
+        <div class="row"><span class="lbl">Placement improvement documented</span><select id="c8-place" oninput="calcC8()"><option value="3">Yes — data available</option><option value="1">Partial</option><option value="0">No</option></select></div>
+        <div class="row"><span class="lbl">Quality of admitted students improving</span><select id="c8-admit" oninput="calcC8()"><option value="2">Yes</option><option value="1">Stable</option><option value="0">Declining</option></select></div>
+      </div>
+    </div>
+    <div class="calc">
+      <div id="c8-trend-summary" style="font-size:12px;color:var(--txt2);margin-bottom:8px"></div>
+      <div class="rrow">
+        <span>C8 Score:</span><span id="c8-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 80</span>
+        <span id="c8-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     C9 — STUDENT SUPPORT & GOVERNANCE (120)
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-c9">
+  <div class="card">
+    <div class="st">C9 — Student Support and Governance (120 marks) | GAPC V4.0 — Institute Level Criterion</div>
+    <div class="g2">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Mentoring & Student Support (40)</div>
+        <div class="row"><span class="lbl">Students per mentor</span><input type="number" id="c9-spm" value="20" min="1" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Mentor meetings / semester</span><input type="number" id="c9-mm" value="4" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Mentor-mentee books maintained</span><select id="c9-mmb" oninput="calcC9()"><option value="3">All mentors — available for visit</option><option value="2">Most</option><option value="1">Some</option></select></div>
+        <div class="row"><span class="lbl">SC/ST cell activities</span><input type="number" id="c9-scst" value="3" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Grievance redressal cases resolved</span><input type="number" id="c9-griev" value="8" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Anti-ragging compliance</span><select id="c9-rag" oninput="calcC9()"><option value="3">Full — AICTE portal updated</option><option value="1">Partial</option></select></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Placement, Higher Studies & Entrepreneurship (40)</div>
+        <div class="row"><span class="lbl">Batch size (LYG — last graduated)</span><input type="number" id="c9-batch" value="55" min="1" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Students placed (industry)</span><input type="number" id="c9-placed" value="38" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Higher education (PG/research)</span><input type="number" id="c9-he" value="8" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Entrepreneurship / self-employed</span><input type="number" id="c9-ent" value="2" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Avg CTC of placed students (LPA)</span><input type="number" id="c9-ctc" value="4.5" step="0.5" min="0" oninput="calcC9()"></div>
+        <div class="calc" id="c9-place-info" style="font-size:12px;margin-top:6px"></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Professional Societies & Extra-curriculars (20)</div>
+        <div class="row"><span class="lbl">Professional society chapters (IEEE/IEI etc.)</span><input type="number" id="c9-psc" value="3" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Student chapter events per year</span><input type="number" id="c9-sce" value="6" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Sports / cultural achievements</span><input type="number" id="c9-cult" value="4" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Students in competitive exams (GATE/GRE)</span><input type="number" id="c9-gate" value="12" min="0" oninput="calcC9()"></div>
+        <br>
+        <div style="font-size:13px;font-weight:600;margin-bottom:9px">Governance & Institute Support (20)</div>
+        <div class="row"><span class="lbl">Governing body meetings per year</span><input type="number" id="c9-gov" value="4" min="0" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">Budget utilisation for program (%)</span><input type="number" id="c9-budget" value="88" min="0" max="100" oninput="calcC9()"></div>
+        <div class="row"><span class="lbl">IQAC functional — NBA cell active</span><select id="c9-iqac" oninput="calcC9()"><option value="3">Yes — minutes available</option><option value="1">Partial</option><option value="0">No</option></select></div>
+        <div class="row"><span class="lbl">NBA accreditation cell dedicated</span><select id="c9-nbacell" oninput="calcC9()"><option value="2">Yes</option><option value="0">No</option></select></div>
+      </div>
+    </div>
+    <div class="calc">
+      <div class="rrow">
+        <span>C9 Score:</span><span id="c9-score" style="font-size:22px">--</span>
+        <span style="font-size:12px;color:var(--txt2)">/ 120</span>
+        <span id="c9-badge" class="b">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SAR REPORT
+═══════════════════════════════════════ -->
+<div class="pane" id="pane-sar">
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div class="st" style="margin:0;border:none;padding:0">Self Assessment Report (SAR) — GAPC V4.0 Auto-Generated</div>
+      <button class="btn" onclick="window.print()">Print / Export PDF ↗</button>
+    </div>
+    <div id="sarContent"></div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ────────────────────────────────────────────────────
+//  CONSTANTS — GAPC V4.0 Official Marks
+// ────────────────────────────────────────────────────
+const MAX = {c1:120,c2:120,c3:120,c4:120,c5:100,c6:120,c7:100,c8:80,c9:120};
+const CNAMES = {
+  c1:'Outcome-Based Curriculum',
+  c2:'Outcome-Based Teaching Learning',
+  c3:'Outcome-Based Assessment',
+  c4:"Students' Performance",
+  c5:'Faculty Information',
+  c6:'Faculty Contributions',
+  c7:'Facilities and Technical Support',
+  c8:'Continuous Improvement',
+  c9:'Student Support and Governance'
+};
+
+// GAPC V4.0 — 11 POs (Annexure II)
+const POS = [
+  {id:'PO1', desc:'Engineering Knowledge'},
+  {id:'PO2', desc:'Problem Analysis'},
+  {id:'PO3', desc:'Design / Dev of Solutions'},
+  {id:'PO4', desc:'Investigation of Problems'},
+  {id:'PO5', desc:'Modern Tool Usage'},
+  {id:'PO6', desc:'Engineer & Society'},
+  {id:'PO7', desc:'Ethics'},
+  {id:'PO8', desc:'Individual & Team Work'},
+  {id:'PO9', desc:'Communication'},
+  {id:'PO10', desc:'Project Mgmt & Finance'},
+  {id:'PO11', desc:'Life-long Learning'}
+];
+const PO_DEF = [2.4,2.2,2.1,2.0,2.3,2.1,2.5,2.2,2.0,1.9,2.1];
+// PSOs — max 3 (GAPC V4.0)
+const PSOS = [{id:'PSO1'},{id:'PSO2'},{id:'PSO3'}];
+const PSO_DEF = [2.2,2.0,1.9];
+
+const scores = {c1:0,c2:0,c3:0,c4:0,c5:0,c6:0,c7:0,c8:0,c9:0};
+
+// ────────────────────────────────────────────────────
+//  Helpers
+// ────────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const v  = id => parseFloat($( id)?.value||0)||0;
+const vi = id => parseInt( $( id)?.value||0)||0;
+const vs = id => parseInt( $( id)?.value||0)||0;
+const cl = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
+const pc = (s,m) => m>0 ? s/m*100 : 0;
+
+function setBadge(id,s,m){
+  const el=$(id); if(!el)return;
+  const p=pc(s,m);
+  el.className='b '+(p>=70?'bok':p>=60?'bwarn':'bbad');
+  el.textContent=p>=70?'Good':p>=60?'Satisfactory':'Deficient ⚠';
+}
+function setScore(k,raw){
+  scores[k]=Math.round(cl(raw,0,MAX[k])*10)/10;
+  const el=$(k+'-score'); if(el) el.textContent=scores[k].toFixed(1);
+  setBadge(k+'-badge',scores[k],MAX[k]);
+  updateDash();
+}
+
+// ────────────────────────────────────────────────────
+//  C1 — Outcome-Based Curriculum (120)
+// ────────────────────────────────────────────────────
+function calcC1(){
+  const peos=vi('c1-peos');
+  const vm=vs('c1-vm');
+  const meetScore=vi('c1-meet')>=4?8:vi('c1-meet')*2;
+  const ind=vi('c1-ind')>=3?5:vi('c1-ind')>=2?3:1;
+  const alum=vi('c1-alum')>=2?4:vi('c1-alum')>=1?2:0;
+  const bos=vs('c1-bos');
+  const diss=vs('c1-diss');
+  const peoScore=(peos>=3&&peos<=5)?5:3;
+  const mapRatio=(vi('c1-peo-map')/Math.max(peos,1));
+  const mapScore=vs('c1-maptable');
+  const web=vs('c1-web');
+  const c11=vm+peoScore+meetScore+ind+alum+bos+diss+mapScore*3+web; // ~40
+
+  const cstruct=vs('c1-cstruct');
+  const comp=vs('c1-comp');
+  const gap=vs('c1-gap');
+  const extra=cl(vi('c1-extra')*1.2,0,8);
+  const evmap=vs('c1-evmap');
+  const c12=cstruct+comp+gap+extra+evmap; // ~30
+
+  const posAdopt=vs('c1-pos');
+  const cmap=vs('c1-coursemap');
+  const c13=posAdopt+cmap; // ~15
+
+  const cosScore=(v('c1-cos')>=5?8:v('c1-cos')>=4?6:4)+vs('c1-bloom');
+  const artmat=vs('c1-artmat');
+  const c14=cosScore+artmat; // ~25
+
+  const pamtx=vs('c1-pamtx'); // ~10
+
+  setScore('c1',cl(c11+c12+c13+c14+pamtx,0,120));
+}
+
+// ────────────────────────────────────────────────────
+//  C2 — Outcome-Based Teaching Learning (120)
+// ────────────────────────────────────────────────────
+function calcC2(){
+  const c21=vs('c2-aca')*3+vs('c2-ped')*3+cl(vi('c2-slow')*0.8,0,7)+cl(vi('c2-fast')*0.7,0,4);
+  const cap=vi('c2-cap'), sust=vi('c2-sust');
+  const sustRatio=cap>0?sust/cap:0;
+  const c22=cl(sustRatio*10,0,10)+vs('c2-proto')*4+vs('c2-projmap')*4+cl(cap/15*5,0,5);
+  const c23=(v('c2-intern')>=80?8:v('c2-intern')>=60?6:3)+cl(vi('c2-intdur')/8*4,0,4);
+  const c24=cl(vi('c2-sem')*1.5,0,6)+cl(vi('c2-mini')*0.7,0,6);
+  const c25=cl(vi('c2-case')*0.8,0,8)+vs('c2-wk')*2;
+  const moocReg=vi('c2-mooc'), moocCert=vi('c2-mooccert');
+  const c26=cl(moocReg/30*5,0,5)+cl(moocCert/20*7,0,7);
+  const c27=cl(vi('c2-sdg')*4,0,12)+cl(vi('c2-hack')*3,0,9);
+  const c28=cl(vi('c2-mou')*2,0,8)+cl(vi('c2-ilab')*3,0,6)+cl(vi('c2-stp')*2,0,6);
+  setScore('c2',c21+c22+c23+c24+c25+c26+c27+c28);
+}
+
+// ────────────────────────────────────────────────────
+//  C3 — Outcome-Based Assessment (120) ★
+// ────────────────────────────────────────────────────
+function buildPOGrid(){
+  const pg=$('poGrid'); const psg=$('psoGrid');
+  if(!pg||!psg)return;
+  pg.innerHTML=POS.map((p,i)=>`
+    <div class="poc" id="poc${i+1}">
+      <div class="pid">${p.id}</div>
+      <div class="pdesc">${p.desc}</div>
+      <input type="number" id="po${i+1}" value="${PO_DEF[i]}" step="0.1" min="0" max="3"
+             style="width:64px;text-align:center" oninput="calcC3()">
+    </div>`).join('');
+  psg.innerHTML=PSOS.map((p,i)=>`
+    <div class="poc">
+      <div class="pid">${p.id}</div>
+      <div class="pdesc">Program Specific Outcome ${i+1}</div>
+      <input type="number" id="pso${i+1}" value="${PSO_DEF[i]}" step="0.1" min="0" max="3"
+             style="width:64px;text-align:center" oninput="calcC3()">
+    </div>`).join('');
+}
+
+function calcC3(){
+  const target=v('c3-target')||2;
+  let poSum=0; const poVals=[];
+  for(let i=1;i<=11;i++){const val=cl(v('po'+i),0,3);poVals.push(val);poSum+=val;}
+  for(let i=1;i<=11;i++){
+    const cell=$('poc'+i); if(!cell)continue;
+    const val=poVals[i-1];
+    cell.className='poc '+(val>=target?'ok':val>=target-0.5?'warn':'bad');
+  }
+  let psoSum=0,psoVals=[];
+  for(let i=1;i<=3;i++){const val=cl(v('pso'+i),0,3);psoVals.push(val);psoSum+=val;}
+
+  // Bar chart
+  const viz=$('poViz');
+  if(viz){
+    let h='<div style="display:grid;grid-template-columns:repeat(11,1fr);gap:3px">';
+    poVals.forEach((val,i)=>{
+      const bp=(val/3*100).toFixed(0);
+      const col=val>=target?'var(--green)':val>=target-0.5?'var(--warn-txt)':'var(--red)';
+      h+=`<div style="text-align:center">
+        <div style="font-size:10px;color:var(--txt2)">PO${i+1}</div>
+        <div style="height:40px;background:var(--bg3);border-radius:3px;position:relative;overflow:hidden;border:0.5px solid var(--border)">
+          <div style="position:absolute;bottom:0;width:100%;height:${bp}%;background:${col};transition:height .3s"></div>
+        </div>
+        <div style="font-size:10px;font-weight:600;color:${col};margin-top:1px">${val.toFixed(1)}</div>
+      </div>`;
+    });
+    h+='</div>';
+    viz.innerHTML=h;
+  }
+
+  const poMet=poVals.filter(x=>x>=target).length;
+  const psoMet=psoVals.filter(x=>x>=target).length;
+  const sumEl=$('c3-summary');
+  if(sumEl) sumEl.innerHTML=`GAPC V4.0 — 11 POs meeting target (≥${target.toFixed(1)}): <strong>${poMet}/11</strong> &nbsp;|&nbsp; PSOs: <strong>${psoMet}/3</strong> &nbsp;|&nbsp; Avg PO: <strong>${(poSum/11).toFixed(2)}</strong>`;
+
+  const attainScore=(poSum/(3*11))*25+(psoSum/(3*3))*0;
+  const evalScore=vs('c3-cie')+vs('c3-see')+vs('c3-lab')+vs('c3-int')+vs('c3-proj')+vs('c3-sdg');
+  const coScore=vs('c3-tools')+vs('c3-corec');
+  const poScore=(poSum/(3*11))*25+(psoSum/(3*3))*3;
+  const tableScore=vs('c3-table')*2;
+
+  setScore('c3',cl(evalScore+coScore+poScore+tableScore,0,120));
+}
+
+// ────────────────────────────────────────────────────
+//  C4 — Students' Performance (120)
+// ────────────────────────────────────────────────────
+function calcC4(){
+  let total=0;
+  for(let i=1;i<=3;i++){
+    const app=Math.max(v('c4-app'+i),1);
+    const pass=v('c4-pass'+i);
+    const cgpa=v('c4-cgpa'+i);
+    const api=cgpa*pass/app;
+    const si=pass/app*100;
+    if($('c4-api'+i)) $('c4-api'+i).textContent=api.toFixed(3);
+    if($('c4-si'+i))  $('c4-si'+i).textContent=si.toFixed(1)+'%';
+    const apiS=api>=6?14:api>=5?11:api>=4?8:api>=3?5:2;
+    if($('c4-ss'+i))  $('c4-ss'+i).textContent=apiS+'/14';
+    total+=apiS;
+  }
+  const siCards=$('siCards');
+  if(siCards){
+    let h='';
+    ['CAYm1','CAYm2','CAYm3'].forEach((lbl,i)=>{
+      const app=Math.max(v('c4-app'+(i+1)),1),pass=v('c4-pass'+(i+1));
+      const si=(pass/app*100);
+      const col=si>=85?'var(--green)':si>=75?'var(--warn-txt)':'var(--red)';
+      h+=`<div class="mcard"><div class="ml">SI — ${lbl}</div>
+        <div class="mv" style="color:${col};font-size:20px">${si.toFixed(1)}%</div>
+        <div class="ms">${Math.round(pass)}/${Math.round(app)} passed</div></div>`;
+    });
+    siCards.innerHTML=h;
+  }
+  const fill=v('c4-fill');
+  const fillScore=fill>=95?15:fill>=85?10:fill>=75?6:3;
+  const backScore=v('c4-back')<=5?12:v('c4-back')<=10?8:4;
+  setScore('c4',cl(total+fillScore+backScore,0,120));
+}
+
+// ────────────────────────────────────────────────────
+//  C5 — Faculty Information (100)
+// ────────────────────────────────────────────────────
+function calcC5(){
+  const s2=vi('c5-s2'),s3=vi('c5-s3'),s4=vi('c5-s4');
+  const S=s2+s3+s4, F=Math.max(vi('c5-f'),1);
+  const sfr=S/F;
+  if($('c5-stot')) $('c5-stot').textContent=S;
+  if($('c5-ftot')) $('c5-ftot').textContent=F;
+  if($('c5-sfr'))  $('c5-sfr').textContent=sfr.toFixed(1)+' : 1';
+  const sfrB=$('c5-sfr-b');
+  if(sfrB){sfrB.className='b '+(sfr<=15?'bok':sfr<=20?'bwarn':'bbad');sfrB.textContent=sfr<=15?'Excellent ≤15':sfr<=20?'Acceptable ≤20':'High SFR ⚠';}
+
+  const phd=vi('c5-phd'),me=vi('c5-me'),ftotal=Math.max(vi('c5-ftotal'),1);
+  const fqi=(10*phd+6*me)/ftotal;
+  if($('c5-phd-v')) $('c5-phd-v').textContent=phd;
+  if($('c5-me-v'))  $('c5-me-v').textContent=me;
+  if($('c5-ft-v'))  $('c5-ft-v').textContent=ftotal;
+  if($('c5-fqi'))   $('c5-fqi').textContent=fqi.toFixed(2);
+  const fqiB=$('c5-fqi-b');
+  if(fqiB){fqiB.className='b '+(fqi>=8?'bok':fqi>=6?'bwarn':'bbad');fqiB.textContent=fqi>=8?'Excellent (≥8)':fqi>=6?'Good (≥6)':'Needs improvement';}
+
+  const prof=vi('c5-prof'),assoc=vi('c5-assoc'),asst=vi('c5-asst');
+  const ci=$('cadreInfo');
+  if(ci) ci.innerHTML=`Cadre: Prof ${prof} : Assoc ${assoc} : Asst ${asst} &nbsp;(NBA ideal ≈ 1:2:6) &nbsp;|&nbsp; Assoc/Prof = ${(assoc/Math.max(prof,1)).toFixed(1)}`;
+
+  const sfrS=sfr<=15?25:sfr<=18?20:sfr<=20?15:sfr<=25?10:5;
+  const fqiS=cl(fqi/10*30,0,30);
+  const cadreS=(prof>=1&&assoc>=2)?15:prof>=1?10:6;
+  const aicteS=v('c5-aicte')>=95?10:v('c5-aicte')>=85?7:4;
+  const expS=cl((vi('c5-exp')/10+vi('c5-indexp')/5)*5,0,10)+vs('c5-apaar')*2;
+  setScore('c5',sfrS+fqiS+cadreS+aicteS+expS);
+}
+
+// ────────────────────────────────────────────────────
+//  C6 — Faculty Contributions (120)
+// ────────────────────────────────────────────────────
+function calcC6(){
+  const jsc=vi('c6-jsc'),joth=vi('c6-joth'),conf=vi('c6-conf'),book=vi('c6-book'),pat=vi('c6-pat');
+  const resS=cl(jsc*3+joth*1.5+conf*1,0,25)+cl(book*3,0,8)+cl(pat*4,0,8);
+  const fund=vi('c6-fund'),grant=vi('c6-grant'),cons=vi('c6-cons'),crev=vi('c6-crev');
+  const fundS=cl(fund*5,0,15)+cl(grant/10*3,0,12)+cl(cons*2+crev*0.5,0,10);
+  const fdp=vi('c6-fdp'),sttp=vi('c6-sttp'),nptel=vi('c6-nptel'),award=vi('c6-award'),expert=vi('c6-expert');
+  const fdpS=cl(fdp*0.8,0,10)+cl(sttp*0.7,0,6)+cl(nptel*1,0,6)+cl(award*1.5,0,8);
+  const innov=vi('c6-innov'),guide=vi('c6-guide'),rp=vi('c6-rp'),edit=vi('c6-edit');
+  const innovS=cl(innov*4,0,8)+cl(guide*3,0,6)+cl(rp*1,0,4)+cl(edit*0.5,0,2)+cl(expert*0.6,0,5);
+  setScore('c6',cl(resS+fundS+fdpS+innovS,0,120));
+}
+
+// ────────────────────────────────────────────────────
+//  C7 — Facilities & Technical Support (100)
+// ────────────────────────────────────────────────────
+function calcC7(){
+  let labS=0;
+  [1,2,3].forEach(n=>{
+    const util=v('c7-l'+n+'u'),equip=vs('c7-l'+n+'e'),safety=vs('c7-l'+n+'s');
+    labS+=(util>=80?8:util>=70?6:util>=60?4:2)+equip*2+safety*3;
+  });
+  const compS=cl(vi('c7-comp')/120*8,0,8)+(v('c7-scr')<=2?5:v('c7-scr')<=3?3:1);
+  const netS=cl(v('c7-net')/100*6,0,8);
+  const smartS=cl(vi('c7-smart')*2,0,8);
+  const libS=cl(v('c7-lib')/20*6,0,8)+(vi('c7-ejr')>=5?5:vi('c7-ejr')>=3?3:1)+vs('c7-elearn')*2+vs('c7-infl')*2;
+
+  // FYSFR calc
+  const fys=Math.max(vi('c7-fys'),1);
+  const physF=vi('c7-phy'),chemF=vi('c7-chem'),mathF=vi('c7-math');
+  const fysfr_phy=fys/Math.max(physF,1),fysfr_chem=fys/Math.max(chemF,1),fysfr_math=fys/Math.max(mathF,1);
+  const fyi=$('fysfr-info');
+  if(fyi) fyi.innerHTML=`FYSFR — Physics: ${fysfr_phy.toFixed(1)} &nbsp;|&nbsp; Chemistry: ${fysfr_chem.toFixed(1)} &nbsp;|&nbsp; Maths: ${fysfr_math.toFixed(1)} &nbsp;(Ideal ≤ 30:1 per NBA Table 9.1.1)`;
+  const fyS=[fysfr_phy,fysfr_chem,fysfr_math].filter(x=>x<=30).length*2;
+
+  setScore('c7',cl(labS+compS+netS+smartS+libS+fyS,0,100));
+}
+
+// ────────────────────────────────────────────────────
+//  C8 — Continuous Improvement (80)
+// ────────────────────────────────────────────────────
+function buildC8Table(){
+  const tb=$('c8-tbody'); if(!tb)return;
+  tb.innerHTML=POS.map((p,i)=>{
+    const yn1v=(2.0+i*0.05).toFixed(2);
+    const yn2v=(1.9+i*0.04).toFixed(2);
+    const yn3v=(1.8+i*0.04).toFixed(2);
+    return `<tr>
+      <td style="font-weight:600">${p.id}</td>
+      <td><input type="number" id="c8yn1-${i+1}" value="${yn1v}" step="0.1" min="0" max="3" style="width:70px" oninput="calcC8()"></td>
+      <td><input type="number" id="c8yn2-${i+1}" value="${yn2v}" step="0.1" min="0" max="3" style="width:70px" oninput="calcC8()"></td>
+      <td><input type="number" id="c8yn3-${i+1}" value="${yn3v}" step="0.1" min="0" max="3" style="width:70px" oninput="calcC8()"></td>
+      <td id="c8tr-${i+1}">--</td>
+      <td id="c8ac-${i+1}" style="font-size:11px;color:var(--txt2)">--</td>
+    </tr>`;
+  }).join('');
+}
+
+function calcC8(){
+  let imp=0,stable=0,dec=0;
+  for(let i=1;i<=11;i++){
+    const yn1=v('c8yn1-'+i), yn2=v('c8yn2-'+i);
+    const diff=+(yn1-yn2).toFixed(2);
+    const tEl=$('c8tr-'+i), aEl=$('c8ac-'+i);
+    if(tEl){
+      if(diff>0.05){tEl.innerHTML='<span class="up">▲ +'+diff.toFixed(2)+'</span>';if(aEl)aEl.textContent='Sustain — document strategy';imp++;}
+      else if(diff<-0.05){tEl.innerHTML='<span class="down">▼ '+diff.toFixed(2)+'</span>';if(aEl)aEl.textContent='Corrective action required ⚠';dec++;}
+      else{tEl.innerHTML='<span class="flat">→ '+diff.toFixed(2)+'</span>';if(aEl)aEl.textContent='Incremental improvement needed';stable++;}
+    }
+  }
+  const sumEl=$('c8-trend-summary');
+  if(sumEl) sumEl.innerHTML=`POs Improved: <strong class="up">${imp}</strong> &nbsp;|&nbsp; Stable: <strong>${stable}</strong> &nbsp;|&nbsp; Declined: <strong class="down">${dec}</strong> /11 &nbsp;|&nbsp; Improvement rate: <strong>${(imp/11*100).toFixed(0)}%</strong>`;
+
+  const trendS=cl((imp/11)*35+(stable/11)*15,0,40);
+  const actS=cl(vi('c8-act')*3,0,20);
+  const revS=cl(vi('c8-rev')*4,0,10)+cl(vi('c8-new')*3,0,8);
+  const qaS=vs('c8-cgpa')*2+vs('c8-place')*1+vs('c8-admit')*1;
+  setScore('c8',cl(trendS+actS+revS+qaS,0,80));
+}
+
+// ────────────────────────────────────────────────────
+//  C9 — Student Support & Governance (120)
+// ────────────────────────────────────────────────────
+function calcC9(){
+  const spm=vi('c9-spm'),mm=vi('c9-mm');
+  const mentS=(spm<=20?12:spm<=25?9:spm<=30?6:3)+(mm>=4?10:mm>=3?7:4)+vs('c9-mmb')*4+cl(vi('c9-scst'),0,3)+cl(vi('c9-griev')*0.5,0,4)+vs('c9-rag')*3;
+
+  const batch=Math.max(vi('c9-batch'),1);
+  const placed=vi('c9-placed'),he=vi('c9-he'),ent=vi('c9-ent');
+  const outcome=(placed+he+ent)/batch*100;
+  const placeS=outcome>=80?35:outcome>=65?28:outcome>=50?20:12;
+  const ctcS=cl(v('c9-ctc')/6*8,0,8);
+  const pi=$('c9-place-info');
+  if(pi) pi.innerHTML=`Outcome: ${placed+he+ent}/${batch} = <strong>${outcome.toFixed(1)}%</strong> &nbsp;(Placed: ${placed} | PG/Research: ${he} | Entrepren.: ${ent}) | Avg CTC: ₹${v('c9-ctc').toFixed(1)} LPA`;
+
+  const pscS=cl(vi('c9-psc')*5,0,12)+cl(vi('c9-sce')*1.5,0,8)+cl(vi('c9-cult')*0.5,0,4)+cl(vi('c9-gate')*0.3,0,4);
+  const govS=(vi('c9-gov')>=4?8:vi('c9-gov')>=2?5:2)+(v('c9-budget')>=90?6:v('c9-budget')>=75?4:2)+vs('c9-iqac')*3+vs('c9-nbacell')*3;
+
+  setScore('c9',cl(mentS+placeS+ctcS+pscS+govS,0,120));
+}
+
+// ────────────────────────────────────────────────────
+//  Part A admission totals
+// ────────────────────────────────────────────────────
+function calcPartA(){
+  ['cay','m1','m2','m3','m4','m5'].forEach(y=>{
+    const tot=$('pA-tot-'+y); if(!tot)return;
+    const n1=vi('pA-n1-'+y),n2=vi('pA-n2-'+y),n4=vi('pA-n4-'+y);
+    tot.textContent=n1+n2+n4;
+  });
+}
+
+// ────────────────────────────────────────────────────
+//  Dashboard
+// ────────────────────────────────────────────────────
+function updateDash(){
+  const total=Object.values(scores).reduce((a,b)=>a+b,0);
+  const p=total/1000*100;
+  const dT=$('d-total');
+  if(dT){dT.textContent=total.toFixed(0);dT.className='mv '+(p>=60?'ok':'bad');}
+  const defs=Object.entries(scores).filter(([k,s])=>pc(s,MAX[k])<60);
+  const dD=$('d-def');
+  if(dD){dD.textContent=defs.length;dD.className='mv '+(defs.length===0?'ok':defs.length<=2?'warn':'bad');}
+
+  let poSum=0;for(let i=1;i<=11;i++) poSum+=cl(v('po'+i),0,3);
+  const dPo=$('d-po');
+  if(dPo){const avg=poSum/11;dPo.textContent=avg.toFixed(2);dPo.className='mv '+(avg>=2?'ok':avg>=1.5?'warn':'bad');}
+
+  const fqi=(10*vi('c5-phd')+6*vi('c5-me'))/Math.max(vi('c5-ftotal'),1);
+  const dFqi=$('d-fqi');
+  if(dFqi){dFqi.textContent=fqi.toFixed(2);dFqi.className='mv '+(fqi>=8?'ok':fqi>=6?'warn':'bad');}
+
+  // Criteria bars
+  const bars=$('critBars');
+  if(bars) bars.innerHTML=Object.entries(scores).map(([k,s])=>{
+    const m=MAX[k],p2=pc(s,m);
+    const col=p2>=70?'var(--green)':p2>=60?'var(--warn-txt)':'var(--red)';
+    return `<div style="margin-bottom:7px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">
+        <span>${k.toUpperCase()} — ${CNAMES[k]}</span>
+        <span style="color:${col};font-weight:600">${s.toFixed(0)}/${m}</span>
+      </div>
+      <div class="pbar"><div class="pfill" style="width:${Math.min(p2,100)}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Deficiency list
+  const dl=$('defList');
+  if(dl){
+    if(defs.length===0){
+      dl.innerHTML='<div style="color:var(--ok-txt);padding:10px 0;font-size:13px">✓ No deficiencies — all criteria ≥ 60%</div>';
+    } else {
+      dl.innerHTML=defs.map(([k,s])=>{
+        const p2=pc(s,MAX[k]);
+        return `<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:0.5px solid var(--border);font-size:13px">
+          <div style="width:7px;height:7px;border-radius:50%;background:var(--red);flex-shrink:0"></div>
+          <span><strong>${k.toUpperCase()}</strong> — ${CNAMES[k]}: ${p2.toFixed(1)}% &nbsp;<span class="b bbad">Deficient</span></span>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Evidence grid
+  const ev=$('evGrid');
+  if(ev){
+    const items=[
+      ['Vision & Mission + PEO Document','Uploaded'],['CO-PO Articulation Matrix (PO1–PO11)','Uploaded'],
+      ['Program Articulation Matrix','Pending'],['CO Attainment Register (3 years)','Uploaded'],
+      ['API & SI Calculation Register','Uploaded'],['SWAYAM/NPTEL Certificate Records','Partial'],
+      ['SDG Evidence Portfolio','Pending'],['Faculty AICTE / APAAR Data','Partial'],
+      ['Capstone Project Rubrics','Uploaded'],['Lab Safety Certificates','Pending'],
+      ['3-Year PO Trend (Table 3.8.3)','Uploaded'],['Placement Data Sheet (LYG)','Uploaded']
+    ];
+    ev.innerHTML=items.map(([n,s])=>{
+      const cls=s==='Uploaded'?'bok':s==='Partial'?'bwarn':'bbad';
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:0.5px solid var(--border);font-size:12px">
+        <span>${n}</span><span class="b ${cls}">${s}</span></div>`;
+    }).join('');
+  }
+  buildSAR();
+}
+
+// ────────────────────────────────────────────────────
+//  SAR Builder
+// ────────────────────────────────────────────────────
+function buildSAR(){
+  const el=$('sarContent'); if(!el)return;
+  const total=Object.values(scores).reduce((a,b)=>a+b,0);
+  const p=total/1000*100;
+  const prog=$('pA-prog')?.value||'Programme Name';
+  const inst=$('pA-inst')?.value||'Institution Name';
+  let h=`<div style="text-align:center;margin-bottom:10px;font-size:12px;color:var(--txt2)">
+    ${inst} &nbsp;|&nbsp; ${prog} &nbsp;|&nbsp; GAPC V4.0 SAR &nbsp;|&nbsp; ${new Date().toLocaleDateString('en-IN')}</div>
+  <div class="sar-total">
+    Total SAR Score: <strong style="color:${p>=60?'var(--green)':'var(--red)'}">${total.toFixed(0)}</strong> / 1000 &nbsp;(${p.toFixed(1)}%)
+    &nbsp;<span class="b ${p>=60?'bok':'bbad'}">${p>=60?'Eligible for NBA Visit':'Below Minimum Threshold'}</span>
+  </div>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>Cr.</th><th>Criterion Name (GAPC V4.0)</th><th>Max</th><th>Score</th><th>%</th><th>Status</th></tr></thead>
+    <tbody>`;
+  Object.entries(scores).forEach(([k,s])=>{
+    const m=MAX[k],p2=pc(s,m);
+    const col=p2>=70?'var(--green)':p2>=60?'var(--warn-txt)':'var(--red)';
+    const cls=p2>=70?'bok':p2>=60?'bwarn':'bbad';
+    const lbl=p2>=70?'Good':p2>=60?'Satisfactory':'Deficient ⚠';
+    h+=`<tr><td style="font-weight:600">${k.toUpperCase()}</td><td>${CNAMES[k]}</td>
+      <td>${m}</td>
+      <td style="font-weight:600;color:${col}">${s.toFixed(1)}</td>
+      <td style="color:${col}">${p2.toFixed(1)}%</td>
+      <td><span class="b ${cls}">${lbl}</span></td></tr>`;
+  });
+  h+=`<tr style="font-weight:700;font-size:14px">
+    <td colspan="3">TOTAL</td>
+    <td style="color:${p>=60?'var(--green)':'var(--red)'}">${total.toFixed(1)}</td>
+    <td style="color:${p>=60?'var(--green)':'var(--red)'}">${p.toFixed(1)}%</td><td></td></tr>
+  </tbody></table></div>`;
+
+  const defs=Object.entries(scores).filter(([k,s])=>pc(s,MAX[k])<60);
+  if(defs.length>0){
+    h+=`<div style="background:var(--bad-bg);border-radius:var(--r);padding:12px;margin:10px 0">
+      <div style="font-weight:600;color:var(--bad-txt);margin-bottom:8px">⚠ ${defs.length} Deficient Criterion/a — Minimum 60% required in each</div>`;
+    defs.forEach(([k,s])=>{
+      const p2=pc(s,MAX[k]);
+      const def=(MAX[k]*0.6-s).toFixed(1);
+      h+=`<div style="font-size:13px;color:var(--bad-txt);margin-bottom:4px">
+        • ${k.toUpperCase()} — ${CNAMES[k]}: ${s.toFixed(1)}/${MAX[k]} (${p2.toFixed(1)}%) — Need ${def} more marks</div>`;
+    });
+    h+='</div>';
+  }
+
+  h+=`<div style="margin-top:12px;background:var(--bg2);border-radius:var(--r);padding:10px 14px;font-size:12px">
+    <strong>GAPC V4.0 Key Changes Applied:</strong>
+    <br>• 9 Criteria with revised names &amp; marks (C1=120, C2=120, C3=120, C4=120, C5=100, C6=120, C7=100, C8=80, C9=120)
+    <br>• 11 POs (PO1–PO11) as per Annexure II — Lifelong Learning absorbed into PO11
+    <br>• PSOs capped at 3 (previously up to 4)
+    <br>• Faculty split: C5=Faculty Information | C6=Faculty Contributions (new separate criterion)
+    <br>• C1 now includes Curriculum Structure, CO-PO Articulation Matrix, Program Articulation Matrix
+    <br>• SDG integration mandatory in C2 (2.7) and C3 (3.6)
+    <br>• SWAYAM/NPTEL/MOOC tracking added in C2 (2.6)
+    <br>• Year notation: CAY / CAYm1 / CAYm2 (replaces Year n / n-1 / n-2)
+    <br>• APAAR faculty data compliance required (C5)
+  </div>
+  <div class="calc" style="margin-top:8px;font-size:11px;color:var(--txt2)">
+    Auto-generated by SHIVA's Digital Ecosystem — NBA SAR System GAPC V4.0 &nbsp;|&nbsp;
+    Source: nbaind.org SAR Format (January 2025) &nbsp;|&nbsp; Generated: ${new Date().toLocaleString('en-IN')}
+  </div>`;
+  el.innerHTML=h;
+}
+
+// ────────────────────────────────────────────────────
+//  Tab / Role
+// ────────────────────────────────────────────────────
+function showTab(id,btn){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  $('pane-'+id).classList.add('on');
+  if(btn) btn.classList.add('on');
+  if(id==='sar') buildSAR();
+}
+function goSAR(){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  $('pane-sar').classList.add('on');
+  document.querySelectorAll('.tab')[11].classList.add('on');
+  buildSAR();
+}
+const ROLES=['Faculty','Program Coordinator','HOD','Principal'];
+let roleIdx=1;
+function cycleRole(){roleIdx=(roleIdx+1)%ROLES.length;$('rolePill').textContent=ROLES[roleIdx]+' ▾';}
+
+// ────────────────────────────────────────────────────
+//  Init
+// ────────────────────────────────────────────────────
+function calcAll(){
+  calcPartA();calcC1();calcC2();calcC3();calcC4();calcC5();calcC6();calcC7();calcC8();calcC9();
+}
+
+buildPOGrid();
+buildC8Table();
+calcAll();
+</script>
+
+<!-- ═══ SES DATABASE LOADER — injected by SES Admin Entry Portal ═══ -->
+<style>
+#sesLoadBtn{
+  padding:6px 14px;border-radius:8px;border:0.5px solid rgba(24,95,165,.4);
+  background:#e6f1fb;color:#185fa5;cursor:pointer;font-size:12px;font-family:inherit;
+  font-weight:600;transition:background .15s;
+}
+#sesLoadBtn:hover{background:#d0e6f8}
+#sesModal{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:9999;align-items:center;justify-content:center;
+}
+#sesModal.open{display:flex}
+.ses-box{
+  background:#fff;border-radius:12px;padding:24px 28px;max-width:480px;width:90%;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+@media(prefers-color-scheme:dark){
+  .ses-box{background:#1c1c1a;color:#e8e6de}
+  .ses-cancel{background:#2e2e2b!important;color:#e8e6de!important}
+}
+.ses-title{font-size:16px;font-weight:600;margin-bottom:6px}
+.ses-sub{font-size:12px;color:#666;margin-bottom:16px;line-height:1.5}
+.ses-drop{
+  border:2px dashed #c5cad0;border-radius:8px;padding:28px;text-align:center;
+  cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:14px;
+}
+.ses-drop:hover,.ses-drop.drag{border-color:#185fa5;background:#f0f7ff}
+.ses-drop input{display:none}
+.ses-btns{display:flex;gap:8px;justify-content:flex-end}
+.ses-btn{padding:7px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit}
+.ses-cancel{background:#f0f0f0;color:#333}
+.ses-cancel:hover{background:#e0e0e0}
+.ses-load{background:#185fa5;color:#fff}
+.ses-load:hover{background:#1464a0}
+#sesStatus{font-size:12px;margin-top:10px;min-height:18px;font-family:'Courier New',monospace;padding:6px 10px;border-radius:6px;display:none}
+#sesStatus.ok{display:block;background:#eaf3de;color:#3b6d11}
+#sesStatus.err{display:block;background:#fcebeb;color:#a32d2d}
+</style>
+
+<script>
+(function(){
+  /* ── Inject "Load DB" button into existing header ── */
+  const hdrRight = document.querySelector('.hdr-right');
+  if(hdrRight){
+    const btn = document.createElement('button');
+    btn.id = 'sesLoadBtn';
+    btn.className = 'btn';
+    btn.innerHTML = '📂 Load DB';
+    btn.title = 'Load database.json from SES Admin Entry Portal';
+    btn.onclick = () => {
+      document.getElementById('sesModal').classList.add('open');
+      document.getElementById('sesStatus').className = '';
+      document.getElementById('sesStatus').textContent = '';
+    };
+    hdrRight.insertBefore(btn, hdrRight.firstChild);
+  }
+
+  /* ── Build the upload modal ── */
+  const modal = document.createElement('div');
+  modal.id = 'sesModal';
+  modal.innerHTML = `
+    <div class="ses-box">
+      <div class="ses-title">📂 Load SES Database</div>
+      <div class="ses-sub">
+        Select the <strong>database.json</strong> file exported from the
+        <em>SES Admin Entry Portal</em>. All form fields will be populated
+        automatically and all scores will be recalculated.
+      </div>
+      <label class="ses-drop" id="sesDrop">
+        <input type="file" id="sesFile" accept=".json">
+        <div style="font-size:32px;margin-bottom:8px">📂</div>
+        <div style="font-size:14px;font-weight:600;color:#333">Click to choose database.json</div>
+        <div style="font-size:12px;color:#888;margin-top:4px">or drag &amp; drop the file here</div>
+        <div id="sesFileName" style="margin-top:8px;font-size:12px;color:#185fa5;font-weight:600"></div>
+      </label>
+      <div id="sesStatus"></div>
+      <div class="ses-btns">
+        <button class="ses-btn ses-cancel" onclick="document.getElementById('sesModal').classList.remove('open')">Cancel</button>
+        <button class="ses-btn ses-load" onclick="sesApplyDB()">✓ Apply &amp; Recalculate</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  /* Close on backdrop click */
+  modal.addEventListener('click', e => {
+    if(e.target === modal) modal.classList.remove('open');
+  });
+
+  /* Drag-and-drop */
+  const drop = document.getElementById('sesDrop');
+  drop.addEventListener('dragover',  e => { e.preventDefault(); drop.classList.add('drag'); });
+  drop.addEventListener('dragleave', ()  => drop.classList.remove('drag'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault();
+    drop.classList.remove('drag');
+    const f = e.dataTransfer.files[0];
+    if(f){ const dt = new DataTransfer(); dt.items.add(f);
+           document.getElementById('sesFile').files = dt.files;
+           document.getElementById('sesFileName').textContent = '📄 ' + f.name; }
+  });
+
+  /* File picker label */
+  document.getElementById('sesFile').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if(f) document.getElementById('sesFileName').textContent = '📄 ' + f.name;
+  });
+})();
+
+/* ── Apply the loaded JSON to all form fields ── */
+function sesApplyDB(){
+  const fileInput = document.getElementById('sesFile');
+  const status    = document.getElementById('sesStatus');
+
+  if(!fileInput.files.length){
+    status.className = 'err';
+    status.textContent = '⚠ Please select a database.json file first.';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      const db = JSON.parse(e.target.result);
+      let loaded = 0, skipped = 0;
+
+      Object.entries(db).forEach(([key, val]) => {
+        if(key === '_meta') return;           // skip metadata block
+        const el = document.getElementById(key);
+        if(el && el.type !== 'file'){
+          el.value = val;
+          loaded++;
+        } else {
+          skipped++;
+        }
+      });
+
+      /* Recalculate every criterion score */
+      if(typeof calcAll === 'function') calcAll();
+
+      status.className = 'ok';
+      status.textContent =
+        '✓ ' + loaded + ' fields loaded successfully. ' +
+        (skipped > 0 ? skipped + ' unmatched keys ignored. ' : '') +
+        'All scores recalculated!';
+
+      /* Auto-close after 2.5 s */
+      setTimeout(() => {
+        document.getElementById('sesModal').classList.remove('open');
+      }, 2500);
+
+    } catch(err){
+      status.className = 'err';
+      status.textContent = '✗ Could not read file: ' + err.message;
+    }
+  };
+  reader.readAsText(fileInput.files[0]);
+}
+</script>
+<!-- ═══ END SES DATABASE LOADER ═══ -->
+
+</body>
+</html>
